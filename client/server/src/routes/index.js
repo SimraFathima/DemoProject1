@@ -1,0 +1,20 @@
+import { Router } from 'express';
+import { Profile, Project, Experience, Skill, BlogPost, ContactMessage } from '../models/portfolio.js';
+import { resourceRoutes } from './resourceRoutes.js';
+import { profileBody, projectBody, experienceBody, skillBody, blogBody, contactBody, idParams, mediaBody } from '../validators/common.js';
+import { mediaController, upload } from '../../controllers/mediaController.js';
+import { validate } from '../middlewares/validate.js';
+import { uploadRateLimit } from '../middlewares/security.js';
+
+const router = Router();
+router.use('/profile', resourceRoutes(Profile, profileBody, { sort: '-createdAt' }));
+router.use('/projects', resourceRoutes(Project, projectBody, { sort: 'displayOrder,-createdAt' }));
+router.use('/experience', resourceRoutes(Experience, experienceBody, { sort: 'displayOrder,-startDate' }));
+router.use('/skills', resourceRoutes(Skill, skillBody, { sort: 'displayOrder,name' }));
+router.use('/blog', resourceRoutes(BlogPost, blogBody, { sort: '-publishedAt' }));
+router.use('/contact', resourceRoutes(ContactMessage, contactBody, { sort: '-createdAt', notifyContact: true }));
+router.get('/media', mediaController.list);
+router.post('/media', uploadRateLimit, upload.single('image'), validate(mediaBody), mediaController.upload);
+router.get('/media/:id', validate(idParams, 'params'), mediaController.stream);
+router.delete('/media/:id', validate(idParams, 'params'), mediaController.remove);
+export default router;
